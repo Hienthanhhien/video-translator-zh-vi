@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17152b">
+<title>Video Translator · Trung → Việt</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#f7f5ff;background:#11101d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 0,#312653 0,transparent 38%),#11101d}
+main{width:min(920px,92%);margin:38px auto;padding-bottom:40px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#9b7cff,#5c42cf);display:grid;place-items:center;font-size:23px}
+h1{font-size:clamp(25px,5vw,38px);margin:0;letter-spacing:-1px}.sub{color:#b9b4ce;margin:7px 0 25px}.panel{background:#1c1a2c;border:1px solid #353149;border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 20px 60px #0004}
+.drop{border:1.5px dashed #71659a;border-radius:17px;padding:28px 15px;text-align:center;background:#242139;cursor:pointer}.drop strong{display:block;font-size:18px;margin:8px}.muted{color:#b7b1cb;font-size:13px}.arrows{display:flex;justify-content:center;align-items:center;gap:15px;margin:22px 0}.lang{background:#29263e;border:1px solid #413b5e;border-radius:12px;padding:11px 16px;font-weight:650}
+button,.download{border:0;border-radius:13px;background:linear-gradient(100deg,#9677ff,#694de0);color:white;padding:14px 20px;font-size:15px;font-weight:700;cursor:pointer;width:100%;margin-top:18px;text-decoration:none;display:block;text-align:center}
+button:disabled{opacity:.5;cursor:wait}input[type=file]{display:none}#filename{margin-top:12px;color:#d7d0f2;font-size:14px;overflow-wrap:anywhere}
+#status{margin-top:18px;color:#c9c1e4;line-height:1.5;white-space:pre-wrap}.bar{height:7px;background:#343047;border-radius:9px;overflow:hidden;margin-top:12px;display:none}.bar i{display:block;height:100%;width:35%;background:#a58bff;animation:move 1.2s infinite alternate}@keyframes move{to{width:95%}}
+#result{display:none;margin-top:24px}.item{padding:13px 0;border-bottom:1px solid #39354c}.time{font-size:12px;color:#a99bd6}.zh{color:#aaa4bc;margin:5px 0}.vi{font-weight:650}.foot{color:#aaa4bd;font-size:12px;margin-top:20px;line-height:1.6}
+@media(min-width:700px){.actions{display:flex;gap:12px}.actions button,.actions a{flex:1}}
+</style></head>
+<body><main>
+<div class="brand"><div class="logo">字幕</div><div><div style="font-weight:800">VIDEO TRANSLATOR</div><div class="muted">中文 → TIẾNG VIỆT</div></div></div>
+<h1>Dịch video, xuất phụ đề SRT</h1><p class="sub">Tự nhận diện lời thoại tiếng Trung, dịch sang tiếng Việt và tải file .srt.</p>
+<section class="panel">
+<label class="drop" for="video"><div style="font-size:34px">📁</div><strong>Chọn video của bạn</strong><span class="muted">MP4 · MOV · MKV · WEBM · AVI</span><div id="filename">Chưa có video nào được chọn</div></label>
+<input id="video" type="file" accept="video/*">
+<div class="arrows"><div class="lang">🇨🇳 Tiếng Trung</div><span>➜</span><div class="lang">🇻🇳 Tiếng Việt</div></div>
+<button id="start" disabled>Bắt đầu dịch video</button><div class="bar" id="bar"><i></i></div><div id="status" role="status"></div>
+<div id="result"><h3>✨ Hoàn tất · <span id="count"></span> đoạn phụ đề</h3><a class="download" id="download" href="/api/download">⬇ Tải file SRT tiếng Việt</a><div id="preview"></div></div>
+<p class="foot">Lưu ý: Lần chạy đầu cần tải mô hình nhận diện giọng nói, có thể mất vài phút. Chất lượng dịch phụ thuộc âm thanh và dịch vụ dịch trực tuyến. Video được xử lý trên máy đang chạy ứng dụng.</p>
+</section></main>
+<script>
+const file=document.querySelector('#video'),start=document.querySelector('#start'),status=document.querySelector('#status'),bar=document.querySelector('#bar');
+file.addEventListener('change',()=>{document.querySelector('#filename').textContent=file.files[0]?.name||'Chưa có video nào được chọn';start.disabled=!file.files.length;});
+start.addEventListener('click',async()=>{if(!file.files.length)return;start.disabled=true;bar.style.display='block';status.textContent='Đang tải video và nhận diện lời thoại…\\nLần đầu có thể cần chờ tải mô hình.';document.querySelector('#result').style.display='none';
+const data=new FormData();data.append('video',file.files[0]);data.append('source_language','zh-CN');
+try{const res=await fetch('/api/translate',{method:'POST',body:data});const body=await res.json();if(!res.ok)throw new Error(body.detail||'Có lỗi xảy ra');status.textContent='Đã dịch xong! Bạn có thể tải file SRT.';document.querySelector('#count').textContent=body.count;document.querySelector('#result').style.display='block';document.querySelector('#preview').innerHTML='<h3>Xem trước phụ đề</h3>'+body.segments.slice(0,12).map(x=>`<div class="item"><div class="time">${x.start} → ${x.end}</div><div class="zh">${escapeHtml(x.zh)}</div><div class="vi">${escapeHtml(x.vi)}</div></div>`).join('');}
+catch(e){status.textContent='Không thể xử lý: '+e.message;}finally{start.disabled=false;bar.style.display='none';}});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+</script></body></html>
